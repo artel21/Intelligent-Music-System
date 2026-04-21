@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Music System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; }
+        .music-box { transition: all 0.6s ease; }
+        .eq-bar { transition: height 0.4s ease; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100">
+
+<!-- Login Screen -->
+<div id="authScreen" class="min-h-screen flex items-center justify-center bg-zinc-950">
+    <div class="bg-zinc-900 p-10 rounded-3xl w-full max-w-md">
+        <h1 class="text-3xl font-bold text-center mb-8 text-violet-400">Intelligent Music System</h1>
+        <h2 class="text-xl font-semibold text-center mb-6">Sign in to the system</h2>
+        <input id="username" type="text" value="demo@store.ua" class="w-full mb-4 bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4">
+        <input id="password" type="password" value="123456" class="w-full mb-6 bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4">
+        <button onclick="login()" class="w-full bg-violet-600 hover:bg-violet-700 py-4 rounded-2xl text-lg font-semibold">Sign In</button>
+    </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp" class="hidden min-h-screen bg-zinc-950 p-6">
+
+    <div class="max-w-7xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-4xl font-bold text-violet-400">Intelligent Music System</h1>
+            <button onclick="logout()" class="px-6 py-2 border border-zinc-700 hover:bg-zinc-900 rounded-2xl text-sm">Sign Out</button>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+            <!-- Live Chart -->
+            <div class="xl:col-span-8 bg-zinc-900 rounded-3xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-semibold">Real-time Visitor Traffic</h3>
+                    <button onclick="toggleLiveMode()" id="liveBtn"
+                            class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 rounded-2xl font-semibold transition">
+                        ▶ Start Live Mode
+                    </button>
+                </div>
+                <canvas id="liveChart" class="w-full h-80"></canvas>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="xl:col-span-4 space-y-6">
+                <div class="bg-zinc-900 rounded-3xl p-6">
+                    <h3 class="font-semibold mb-4">Music Switching Thresholds</h3>
+                    <div class="space-y-5">
+                        <div>
+                            <label class="block text-sm text-zinc-400 mb-1">High Threshold (Dynamic Music)</label>
+                            <input id="highThreshold" type="number" value="68" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4 text-2xl font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-zinc-400 mb-1">Low Threshold (Calm Music)</label>
+                            <input id="lowThreshold" type="number" value="38" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4 text-2xl font-mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-zinc-900 rounded-3xl p-8 text-center">
+                    <h3 class="font-semibold mb-6">Current Music in Hall</h3>
+                    <div id="musicBox" class="music-box mx-auto w-56 h-56 rounded-3xl flex flex-col items-center justify-center bg-gradient-to-br from-violet-500 to-fuchsia-500">
+                        <div id="musicEmoji" class="text-7xl mb-6">🎵</div>
+                        <div id="musicTitle" class="text-3xl font-bold">Neutral</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Extended Analytics -->
+        <div class="mt-10 bg-zinc-900 rounded-3xl p-8">
+            <h2 class="text-2xl font-semibold mb-8 text-center">Extended Analytics</h2>
+
+            <!-- Main Metrics -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-6 mb-10">
+                <div class="bg-zinc-800 rounded-3xl p-6 text-center">
+                    <p class="text-zinc-400 text-sm">Average Traffic</p>
+                    <div id="avgTraffic" class="text-5xl font-bold mt-3">—</div>
+                </div>
+                <div class="bg-zinc-800 rounded-3xl p-6 text-center">
+                    <p class="text-zinc-400 text-sm">vs Yesterday</p>
+                    <div id="compareYesterday" class="text-5xl font-bold text-emerald-400 mt-3">+14%</div>
+                </div>
+                <div class="bg-zinc-800 rounded-3xl p-6 text-center">
+                    <p class="text-zinc-400 text-sm">Music Switches</p>
+                    <div id="musicSwitches" class="text-5xl font-bold text-fuchsia-400 mt-3">0</div>
+                </div>
+                <div class="bg-zinc-800 rounded-3xl p-6 text-center">
+                    <p class="text-zinc-400 text-sm">Music Efficiency</p>
+                    <div id="efficiency" class="text-5xl font-bold text-emerald-400 mt-3">+29%</div>
+                </div>
+                <div class="bg-zinc-800 rounded-3xl p-6 text-center">
+                    <p class="text-zinc-400 text-sm">Peak Traffic</p>
+                    <div id="maxPeak" class="text-5xl font-bold text-amber-400 mt-3">—</div>
+                </div>
+            </div>
+
+            <!-- Equalizer + Table -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Music Equalizer -->
+                <div>
+                    <h3 class="font-semibold mb-4">Music Type Distribution</h3>
+                    <div id="equalizer" class="flex justify-center items-end gap-3 h-52 bg-zinc-800 rounded-3xl p-6"></div>
+                </div>
+
+                <!-- Average Check Table -->
+                <div>
+                    <h3 class="font-semibold mb-4">Impact on Average Check</h3>
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                        <tr class="border-b border-zinc-700">
+                            <th class="py-3 px-4">Music Type</th>
+                            <th class="py-3 px-4 text-center">Avg. Check (UAH)</th>
+                            <th class="py-3 px-4 text-center">vs Neutral</th>
+                        </tr>
+                        </thead>
+                        <tbody id="checkTable" class="text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== ГЛОБАЛЬНІ ЗМІННІ ====================
+    let liveChart = null;
+    let liveInterval = null;
+    let isLiveRunning = false;
+    let allTrafficData = [];
+    let musicSwitchesCount = 0;
+    let lastMusicType = "Neutral";
+    let currentTime = 9.0;
+
+    let musicCounts = { "Dynamic": 0, "Calm": 0, "Neutral": 0 };
+    let avgCheck = { "Dynamic": 320, "Calm": 410, "Neutral": 365 };
+
+    // ==================== АВТОРИЗАЦІЯ ====================
+    function login() {
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("mainApp").classList.remove("hidden");
+    }
+
+    function logout() { location.reload(); }
+
+    // ==================== LIVE MODE ====================
+    function toggleLiveMode() {
+        isLiveRunning = !isLiveRunning;
+        const btn = document.getElementById("liveBtn");
+
+        if (isLiveRunning) {
+            btn.textContent = "⏹ Stop Live";
+            btn.classList.add("bg-red-600");
+
+            if (!liveChart) initLiveChart();
+
+            liveInterval = setInterval(updateLiveData, 1600);
+        } else {
+            btn.textContent = "▶ Start Live Mode";
+            btn.classList.remove("bg-red-600");
+            clearInterval(liveInterval);
+        }
+    }
+
+    function initLiveChart() {
+        const ctx = document.getElementById("liveChart");
+        liveChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: ['09:00'], datasets: [{ label: 'Visitors', data: [45], borderColor: '#22c55e', tension: 0.4, borderWidth: 3 }] },
+            options: { responsive: true, scales: { y: { beginAtZero: true, max: 120 } } }
+        });
+        allTrafficData = [45];
+    }
+
+    function updateLiveData() {
+        let currentTraffic = allTrafficData[allTrafficData.length - 1];
+        currentTraffic += Math.random() * 14 - 7;
+        currentTraffic = Math.max(15, Math.min(98, Math.round(currentTraffic)));
+
+        allTrafficData.push(currentTraffic);
+
+        currentTime += 0.08;
+        const hours = Math.floor(currentTime);
+        const minutes = Math.floor((currentTime % 1) * 60);
+        const displayTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+
+        liveChart.data.labels.push(displayTime);
+        liveChart.data.datasets[0].data.push(currentTraffic);
+        liveChart.update();
+
+        updateMusic(currentTraffic);
+        updateAnalytics(currentTraffic);
+        updateEqualizer();
+        updateCheckTable();
+    }
+
+    // ==================== АНАЛІТИКА ====================
+    function updateAnalytics(traffic) {
+        const avg = Math.round(allTrafficData.reduce((a, b) => a + b, 0) / allTrafficData.length);
+        const max = Math.max(...allTrafficData);
+
+        document.getElementById("avgTraffic").textContent = avg;
+        document.getElementById("maxPeak").textContent = max;
+        document.getElementById("musicSwitches").textContent = musicSwitchesCount;
+    }
+
+    // ==================== МУЗИКА ====================
+    function updateMusic(traffic) {
+        const high = parseInt(document.getElementById("highThreshold").value) || 68;
+        const low = parseInt(document.getElementById("lowThreshold").value) || 38;
+
+        let currentType = traffic > high ? "Dynamic" : (traffic < low ? "Calm" : "Neutral");
+
+        if (currentType !== lastMusicType) {
+            musicSwitchesCount++;
+            lastMusicType = currentType;
+        }
+
+        musicCounts[currentType]++;
+
+        const box = document.getElementById("musicBox");
+        const emoji = document.getElementById("musicEmoji");
+        const title = document.getElementById("musicTitle");
+
+        if (traffic > high) {
+            box.style.background = "linear-gradient(to bottom right, #ec4899, #a855f7)";
+            emoji.textContent = "🔥"; title.textContent = "Dynamic";
+        } else if (traffic < low) {
+            box.style.background = "linear-gradient(to bottom right, #64748b, #334155)";
+            emoji.textContent = "🌊"; title.textContent = "Calm";
+        } else {
+            box.style.background = "linear-gradient(to bottom right, #8b5cf6, #ec4899)";
+            emoji.textContent = "🎵"; title.textContent = "Neutral";
+        }
+
+        updateEqualizer();
+        updateCheckTable();
+    }
+
+    // ==================== ЕКВАЛАЙЗЕР ====================
+    function updateEqualizer() {
+        const container = document.getElementById("equalizer");
+        container.innerHTML = "";
+
+        const types = [
+            { name: "Dynamic", value: musicCounts["Dynamic"], color: "#ec4899" },
+            { name: "Calm", value: musicCounts["Calm"], color: "#64748b" },
+            { name: "Neutral", value: musicCounts["Neutral"], color: "#8b5cf6" }
+        ];
+
+        const maxCount = Math.max(...Object.values(musicCounts), 1);
+
+        types.forEach(type => {
+            const height = Math.max(20, (type.value / maxCount) * 100);
+            const bar = document.createElement("div");
+            bar.className = "flex flex-col items-center gap-1";
+            bar.innerHTML = `
+      <div class="eq-bar w-8 bg-gradient-to-t rounded-t" style="height: ${height}px; background-color: ${type.color};"></div>
+      <span class="text-xs text-zinc-400">${type.name}</span>
+      <span class="text-xs font-mono">${type.value}</span>
+    `;
+            container.appendChild(bar);
+        });
+    }
+
+    // ==================== ТАБЛИЦЯ СЕРЕДНЬОГО ЧЕКУ ====================
+    function updateCheckTable() {
+        const tbody = document.getElementById("checkTable");
+        tbody.innerHTML = `
+    <tr class="border-b border-zinc-700">
+      <td class="py-3 px-4 font-medium">Dynamic 🔥</td>
+      <td class="py-3 px-4 text-center"><input type="number" value="${avgCheck["Dynamic"]}" onchange="avgCheck['Dynamic']=parseFloat(this.value);updateCheckTable()" class="bg-zinc-800 w-20 text-center rounded-xl text-sm"></td>
+      <td class="py-3 px-4 text-center text-emerald-400">+${((avgCheck["Dynamic"]/avgCheck["Neutral"]-1)*100).toFixed(0)}%</td>
+    </tr>
+    <tr class="border-b border-zinc-700">
+      <td class="py-3 px-4 font-medium">Calm 🌊</td>
+      <td class="py-3 px-4 text-center"><input type="number" value="${avgCheck["Calm"]}" onchange="avgCheck['Calm']=parseFloat(this.value);updateCheckTable()" class="bg-zinc-800 w-20 text-center rounded-xl text-sm"></td>
+      <td class="py-3 px-4 text-center text-emerald-400">+${((avgCheck["Calm"]/avgCheck["Neutral"]-1)*100).toFixed(0)}%</td>
+    </tr>
+    <tr>
+      <td class="py-3 px-4 font-medium">Neutral 🎵</td>
+      <td class="py-3 px-4 text-center"><input type="number" value="${avgCheck["Neutral"]}" onchange="avgCheck['Neutral']=parseFloat(this.value);updateCheckTable()" class="bg-zinc-800 w-20 text-center rounded-xl text-sm"></td>
+      <td class="py-3 px-4 text-center text-zinc-400">0%</td>
+    </tr>
+  `;
+    }
+</script>
+</body>
+</html>
